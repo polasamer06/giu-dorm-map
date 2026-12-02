@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سكن الجامعة: مسارات الباصات وزميل السكن</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#f4f5f7;color:#1c2330;line-height:1.5}
+header{background:#14365d;color:#fff;padding:12px 14px}
+header h1{margin:0;font-size:18px}
+header p{margin:2px 0 0;font-size:12px;opacity:.85}
+.tabs{display:flex;background:#fff;border-bottom:1px solid #dde1e7;position:sticky;top:0;z-index:1000}
+.tabs button{flex:1;padding:11px 4px;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:#55607a;border-bottom:3px solid transparent}
+.tabs button.on{color:#14365d;border-color:#14365d}
+section{display:none;padding:10px}
+section.on{display:block}
+.warn{background:#fff6dd;border:1px solid #f0d98a;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-bottom:10px}
+#map{height:56vh;min-height:300px;border-radius:10px;border:1px solid #cfd5de}
+.row{display:flex;gap:6px;margin:8px 0}
+.row input{flex:1;min-width:0;padding:10px;border:1px solid #c4cad4;border-radius:8px;font:inherit;font-size:14px}
+button.b{padding:10px 12px;border:0;border-radius:8px;background:#14365d;color:#fff;font:inherit;font-size:13.5px;font-weight:600}
+button.b.alt{background:#fff;color:#14365d;border:1px solid #14365d}
+.card{background:#fff;border:1px solid #dde1e7;border-radius:10px;padding:10px;margin:8px 0}
+.card h3{margin:0 0 6px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #c4cad4;border-radius:16px;background:#fff;font-size:12.5px;cursor:pointer;user-select:none}
+.chip.off{opacity:.4}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.res{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #eef0f3;font-size:13.5px}
+.res:first-of-type{border-top:0}
+.tag{font-size:11.5px;color:#55607a}
+.big{font-weight:700;color:#14365d}
+.ok{color:#17803d}.mid{color:#b26a00}.bad{color:#b3261e}
+label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
+select,textarea,.f input{width:100%;padding:9px;border:1px solid #c4cad4;border-radius:8px;font:inherit;font-size:14px;background:#fff}
+.f .row input{width:auto}
+.pl{font-size:13px;padding:4px 0;border-top:1px solid #eef0f3;display:flex;justify-content:space-between;gap:8px}
+details summary{cursor:pointer;font-weight:600;font-size:13.5px;padding:6px 0}
+.un{font-size:12px;color:#55607a}
+.listing{display:flex;justify-content:space-between;gap:8px}
+.badge{background:#e8eef7;color:#14365d;border-radius:10px;padding:1px 8px;font-size:12px}
+.pin{background:#d11;border:2px solid #fff;border-radius:50%;width:18px;height:18px;box-shadow:0 0 3px #0008}
+.gi{background:#14365d;color:#fff;border-radius:6px;font-size:11px;padding:2px 6px;white-space:nowrap;border:2px solid #fff}
+.leaflet-container{font-family:inherit}
+footer{font-size:11.5px;color:#6b7488;padding:10px 14px 24px}
+</style>
+</head>
+<body>
+<header><h1>سكن الجامعة: الباصات والجيران</h1><p>نموذج أولي لطلاب GIU المغتربين</p></header>
+<div class="tabs"><button class="on" data-t="t1">الخريطة</button><button data-t="t2">زميل سكن</button><button data-t="t3">المحطات</button></div>
+
+<section id="t1" class="on">
+  <div class="warn">المسارات هنا <b>تقريبية</b>: مرسومة من أسماء المحطات في ورقة مواعيد الباصات، مش من الشوارع الحقيقية. المحطات اللي مش ظاهرة على الخريطة اتكتبت في تبويب "المحطات".</div>
+  <div class="row"><input id="q" placeholder="اكتب اسم المنطقة أو الكمبوند (مثال: الرحاب)"><button class="b" id="go">بحث</button></div>
+  <div class="row"><button class="b alt" id="pick">حدد مكان الشقة بالضغط على الخريطة</button><button class="b alt" id="loc">موقعي</button></div>
+  <div id="map"></div>
+  <div class="card" id="result" style="display:none"></div>
+  <div class="card" id="nearby" style="display:none"></div>
+  <div class="card"><h3>المسارات</h3><div class="chips" id="chips"></div></div>
+</section>
+
+<section id="t2">
+  <div class="warn">نسخة تجريبية: الإعلانات دي أمثلة، وأي حاجة تضيفها بتتحفظ على جهازك بس.</div>
+  <div class="card"><h3>دوّر على زميل سكن</h3>
+   <div class="row"><select id="fa"><option value="">كل المناطق</option></select></div>
+   <div id="list"></div></div>
+  <div class="card f"><h3>أضف إعلانك</h3>
+   <label>الاسم (أو اسم مستعار)</label><input id="n">
+   <label>الكلية والسنة</label><input id="c" placeholder="مثال: هندسة، سنة تانية">
+   <label>المنطقة اللي بتدور فيها</label><select id="a"></select>
+   <label>الميزانية الشهرية للفرد (جنيه)</label><input id="b" type="number" inputmode="numeric">
+   <label>ملاحظات</label><textarea id="m" rows="2" placeholder="هادي، مذاكرة، بدون تدخين..."></textarea>
+   <label>طريقة التواصل</label><input id="k" placeholder="رقم واتساب أو حساب إنستجرام">
+   <div class="row"><button class="b" id="add">أضف</button></div>
+  </div>
+</section>
+
+<section id="t3">
+  <div class="warn">كل المحطات زي ما اتقرأت من الورقتين. اللي عليه علامة "تقدير" مكانه تخميني، واللي في "غير مرسومة" لسه مالهاش مكان على الخريطة.</div>
+  <div id="stops"></div>
+</section>
+<footer>الخريطة والأماكن القريبة من OpenStreetMap. مسافة المشي تقديرية (خط مستقيم × 1.3).</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  if(b.dataset.t==='t1')setTimeout(()=>map.invalidateSize(),50);
+});
+const map=L.map('map',{zoomControl:true}).setView([30.06,31.45],10);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+L.marker([GIU.lat,GIU.lon],{icon:L.divIcon({className:'',html:'<div class="gi">GIU</div>',iconSize:[40,20],iconAnchor:[20,10]})}).addTo(map);
+const layers={};
+ROUTES.forEach(r=>{
+  const g=L.layerGroup();
+  const pts=r.stops.map(s=>[s[1],s[2]]);
+  if(pts.length>1)L.polyline(pts,{color:r.color,weight:4,opacity:.85,dashArray:'8 6'}).addTo(g);
+  r.stops.forEach(s=>L.circleMarker([s[1],s[2]],{radius:5,color:'#fff',weight:1.5,fillColor:r.color,fillOpacity:1}).bindPopup(`<b>${s[0]}</b><br>${r.id} ${r.name}${s[3]?'':'<br><small>مكان تقديري</small>'}`).addTo(g));
+  g.addTo(map);layers[r.id]=g;
+});
+const chips=$('#chips');
+ROUTES.forEach(r=>{
+  const c=document.createElement('span');c.className='chip'+(r.stops.length?'':' off');
+  c.innerHTML=`<i class="dot" style="background:${r.color}"></i>${r.id} ${r.name}${r.stops.length?'':' (مش مرسوم)'}`;
+  if(r.stops.length)c.onclick=()=>{const off=c.classList.toggle('off');off?map.removeLayer(layers[r.id]):layers[r.id].addTo(map);r.hidden=off;if(pin)analyze()};
+  chips.appendChild(c);
+});
+// fit to routes
+const all=ROUTES.flatMap(r=>r.stops.map(s=>[s[1],s[2]])).concat([[GIU.lat,GIU.lon]]);
+map.fitBounds(all.filter(p=>p[1]>31.3),{padding:[20,20]});
+
+let pin=null,picking=false,placeLayer=L.layerGroup().addTo(map);
+function setPin(ll){
+  if(pin)map.removeLayer(pin);
+  pin=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
+  analyze();loadNearby();
+}
+$('#pick').onclick=()=>{picking=true;$('#pick').textContent='اضغط على مكان الشقة في الخريطة...'};
+map.on('click',e=>{if(picking){picking=false;$('#pick').textContent='حدد مكان الشقة بالضغط على الخريطة';setPin(e.latlng)}});
+$('#loc').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude,p.coords.longitude);map.setView(ll,15);setPin(ll)},()=>alert('مقدرتش أجيب موقعك')):0;
+$('#go').onclick=async()=>{
+  const q=$('#q').value.trim();if(!q)return;
+  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=eg&accept-language=ar&q='+encodeURIComponent(q));
+  const j=await r.json();if(!j.length)return alert('مالقيتش المكان، جرب اسم تاني أو اضغط على الخريطة');
+  const ll=L.latLng(+j[0].lat,+j[0].lon);map.setView(ll,15);setPin(ll)}catch(e){alert('البحث مش شغال دلوقتي، اضغط على الخريطة بدله')}
+};
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
+
+function proj(p,a,b){ // meters, equirectangular
+  const k=Math.cos(p.lat*Math.PI/180),X=(x)=>x.lon*111320*k,Y=(x)=>x.lat*110540;
+  const px=X(p),py=Y(p),ax=X(a),ay=Y(a),bx=X(b),by=Y(b);
+  const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;let t=l2?((px-ax)*dx+(py-ay)*dy)/l2:0;t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
+}
+const mk=s=>({lat:s[1],lon:s[2]});
+function analyze(){
+  const p={lat:pin.getLatLng().lat,lon:pin.getLatLng().lng};
+  const out=[];
+  ROUTES.forEach(r=>{
+    if(!r.stops.length||r.hidden)return;
+    let best=1e9;
+    if(r.stops.length===1)best=proj(p,mk(r.stops[0]),mk(r.stops[0]));
+    for(let i=0;i<r.stops.length-1;i++)best=Math.min(best,proj(p,mk(r.stops[i]),mk(r.stops[i+1])));
+    let ns=null,nd=1e9;r.stops.forEach(s=>{const d=proj(p,mk(s),mk(s));if(d<nd){nd=d;ns=s}});
+    out.push({r,line:best,ns,nd});
+  });
+  out.sort((a,b)=>a.line-b.line);
+  const walk=m=>Math.max(1,Math.round(m*1.3/80));
+  const fmt=m=>m<1000?Math.round(m)+' م':(m/1000).toFixed(1)+' كم';
+  const top=out.slice(0,3);
+  const verdict=top.length&&top[0].line<=800?`<div class="ok big">قريب من خط ${top[0].r.id} (${top[0].r.name})</div>`:top.length&&top[0].line<=2500?'<div class="mid big">بعيد شوية عن أقرب مسار</div>':'<div class="bad big">بعيد عن المسارات المرسومة</div>';
+  const dg=proj(p,GIU,GIU);
+  $('#result').style.display='block';
+  $('#result').innerHTML=`<h3>الشقة والباصات</h3>${verdict}`+top.map(o=>`<div class="res"><div><i class="dot" style="background:${o.r.color}"></i> <b>${o.r.id}</b> ${o.r.name}<div class="tag">أقرب محطة: ${o.ns[0]} (${fmt(o.nd)}${o.ns[3]?'':'، مكانها تقديري'})</div></div><div><div class="big">${fmt(o.line)}</div><div class="tag">حوالي ${walk(o.line)} د مشي</div></div></div>`).join('')+`<div class="tag" style="margin-top:6px">المسافة المستقيمة للجامعة: ${fmt(dg)}. الرقم تقريبي لأن المسارات تقريبية.</div>`;
+}
+const CATS={cafe:['☕ كافيهات','["amenity"~"cafe"]'],food:['🍔 مطاعم','["amenity"~"restaurant|fast_food"]'],shop:['🛒 سوبر ماركت ومحلات','["shop"~"supermarket|convenience|mall|bakery"]'],pharm:['💊 صيدليات','["amenity"="pharmacy"]'],atm:['🏧 بنوك وATM','["amenity"~"atm|bank"]'],fun:['🎮 خروجات','["leisure"~"fitness_centre|sports_centre|park|playground"]["name"]']};
+let nbData=null,nbOn=new Set(Object.keys(CATS));
+async function loadNearby(){
+  const ll=pin.getLatLng();const box=$('#nearby');box.style.display='block';box.innerHTML='<h3>حواليك</h3><div class="tag">بدور على الأماكن القريبة...</div>';
+  const q=`[out:json][timeout:25];(`+Object.values(CATS).map(c=>`nwr${c[1]}(around:700,${ll.lat},${ll.lng});`).join('')+`);out center 120;`;
+  try{
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)});
+    const j=await r.json();
+    nbData=j.elements.map(e=>{const t=e.tags||{};const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;
+      let k=t.amenity==='cafe'?'cafe':/restaurant|fast_food/.test(t.amenity||'')?'food':/pharmacy/.test(t.amenity||'')?'pharm':/atm|bank/.test(t.amenity||'')?'atm':t.shop?'shop':'fun';
+      return {k,name:t['name:ar']||t.name||'(بدون اسم)',lat,lon,d:proj({lat:ll.lat,lon:ll.lng},{lat,lon},{lat,lon})}}).filter(x=>x.lat&&(x.name!=='(بدون اسم)'||x.k==='atm'));
+    renderNearby();
+  }catch(e){box.innerHTML='<h3>حواليك</h3><div class="tag">خدمة الأماكن مش بترد دلوقتي، جرب تاني بعد شوية.</div>'}
+}
+function renderNearby(){
+  const box=$('#nearby');placeLayer.clearLayers();
+  const chipsH=Object.entries(CATS).map(([k,c])=>`<span class="chip ${nbOn.has(k)?'':'off'}" data-k="${k}">${c[0]}</span>`).join('');
+  const items=nbData.filter(x=>nbOn.has(x.k)).sort((a,b)=>a.d-b.d).slice(0,25);
+  items.forEach(x=>L.circleMarker([x.lat,x.lon],{radius:4,color:'#333',weight:1,fillColor:'#ffd400',fillOpacity:1}).bindPopup(x.name).addTo(placeLayer));
+  box.innerHTML=`<h3>حواليك (في نطاق 700 م)</h3><div class="chips" style="margin-bottom:6px">${chipsH}</div>`+(items.length?items.map(x=>`<div class="pl"><span>${CATS[x.k][0].split(' ')[0]} ${x.name}</span><span class="tag">${Math.round(x.d)} م</span></div>`).join(''):'<div class="tag">مفيش أماكن متسجلة هنا في OpenStreetMap. المنطقة ممكن تكون جديدة أو مش متغطية كويس.</div>');
+  box.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const k=c.dataset.k;nbOn.has(k)?nbOn.delete(k):nbOn.add(k);renderNearby()});
+}
+
+// stops tab
+$('#stops').innerHTML=ROUTES.map(r=>`<details class="card"><summary><i class="dot" style="background:${r.color}"></i> ${r.id} ${r.name} <span class="tag">(${r.sheet})</span></summary>`+
+ (r.stops.length?'<div class="un">على الخريطة:</div>'+r.stops.map(s=>`<div class="pl"><span>${s[0]}</span><span class="tag">${s[3]?'':'تقدير'}</span></div>`).join(''):'')+
+ (r.unplaced.length?'<div class="un" style="margin-top:6px">غير مرسومة (مكانها لسه مش متحدد):</div><div class="un">'+r.unplaced.join(' · ')+'</div>':'')+`</details>`).join('');
+
+// roommate mock
+const AREAS=["التجمع الخامس","التجمع الأول","التجمع الثالث","الرحاب","مدينتي","الشروق","العاصمة الإدارية","مدينة نصر","مصر الجديدة"];
+['#fa','#a'].forEach(id=>AREAS.forEach(a=>{const o=document.createElement('option');o.textContent=a;o.value=a;$(id).appendChild(o)}));
+const SAMPLE=[{n:'أحمد',c:'هندسة، سنة تانية',a:'الرحاب',b:3500,m:'بذاكر بالليل، ومش بدخن',k:'مثال'},{n:'منة',c:'إدارة أعمال، سنة أولى',a:'التجمع الخامس',b:4200,m:'بدور على زميلة سكن هادية',k:'مثال'},{n:'يوسف',c:'علوم حاسب، سنة تالتة',a:'مدينتي',b:3000,m:'عندي شقة وناقصني واحد',k:'مثال'}];
+const store=()=>SAMPLE.concat(JSON.parse(localStorage.getItem('rm')||'[]'));
+function renderList(){const f=$('#fa').value;$('#list').innerHTML=store().filter(x=>!f||x.a===f).map(x=>`<div class="res"><div class="listing"><div><b>${x.n}</b> <span class="badge">${x.a}</span><div class="tag">${x.c}${x.b?' · '+x.b+' ج/شهر':''}</div><div class="tag">${x.m||''}</div></div></div><div class="tag">${x.k}</div></div>`).join('')||'<div class="tag">مفيش إعلانات في المنطقة دي لسه.</div>'}
+$('#fa').onchange=renderList;
+$('#add').onclick=()=>{const x={n:$('#n').value.trim(),c:$('#c').value.trim(),a:$('#a').value,b:$('#b').value,m:$('#m').value.trim(),k:$('#k').value.trim()};if(!x.n||!x.k)return alert('اكتب الاسم وطريقة التواصل');
+  const l=JSON.parse(localStorage.getItem('rm')||'[]');l.push(x);localStorage.setItem('rm',JSON.stringify(l));['#n','#c','#b','#m','#k'].forEach(i=>$(i).value='');renderList()};
+renderList();
+const h=new URLSearchParams(location.hash.slice(1));
+if(h.get('tab'))document.querySelector('[data-t='+h.get('tab')+']').click();
+if(h.get('pin')){const p=h.get('pin').split(',').map(Number);map.setView(p,15);setPin(L.latLng(p[0],p[1]))}
+</script>
+</body>
+</html>
