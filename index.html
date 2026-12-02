@@ -40,6 +40,7 @@ select,textarea,.f input{width:100%;padding:9px;border:1px solid #c4cad4;border-
 details summary{cursor:pointer;font-weight:600;font-size:13.5px;padding:6px 0}
 .un{font-size:12px;color:#55607a}
 .listing{display:flex;justify-content:space-between;gap:8px}
+.rm{padding:9px 0;border-top:1px solid #eef0f3}.rm:first-child{border-top:0}
 .badge{background:#e8eef7;color:#14365d;border-radius:10px;padding:1px 8px;font-size:12px}
 .pin{background:#d11;border:2px solid #fff;border-radius:50%;width:18px;height:18px;box-shadow:0 0 3px #0008}
 .gi{background:#14365d;color:#fff;border-radius:6px;font-size:11px;padding:2px 6px;white-space:nowrap;border:2px solid #fff}
@@ -62,16 +63,23 @@ footer{font-size:11.5px;color:#6b7488;padding:10px 14px 24px}
 </section>
 
 <section id="t2">
-  <div class="warn">نسخة تجريبية: الإعلانات دي أمثلة، وأي حاجة تضيفها بتتحفظ على جهازك بس.</div>
+  <div class="warn">نسخة تجريبية: الإعلانات دي أمثلة، وأي حاجة تضيفها بتتحفظ على جهازك بس. شارك بس اللي مرتاح إنه يظهر لزملائك، ومتكتبش عنوانك بالتفصيل.</div>
   <div class="card"><h3>دوّر على زميل سكن</h3>
-   <div class="row"><select id="fa"><option value="">كل المناطق</option></select></div>
+   <div class="row"><select id="fg"><option value="">ولد وبنت</option><option value="ذكر">ولاد بس</option><option value="أنثى">بنات بس</option></select><select id="fa"><option value="">كل المناطق</option></select></div>
    <div id="list"></div></div>
   <div class="card f"><h3>أضف إعلانك</h3>
    <label>الاسم (أو اسم مستعار)</label><input id="n">
+   <label>النوع</label><select id="g"><option>ذكر</option><option>أنثى</option></select>
+   <label>من أنهي محافظة؟</label><select id="gov"></select>
    <label>الكلية والسنة</label><input id="c" placeholder="مثال: هندسة، سنة تانية">
+   <label>مواعيد النوم</label><select id="sl"><option>بنام بدري</option><option>بنام متأخر (سهران)</option><option>مرن</option></select>
+   <label>طريقة المذاكرة</label><select id="st"><option>محتاج هدوء</option><option>بذاكر بالليل</option><option>بذاكر في الجامعة أو برا</option><option>مش فارق</option></select>
+   <label>التدخين</label><select id="sm"><option>مش بدخن ومش عايز حد يدخن</option><option>مش بدخن ومش فارق</option><option>بدخن</option></select>
+   <label>النضافة والترتيب</label><select id="cl"><option>منظم جداً</option><option>عادي</option><option>مش مهتم أوي</option></select>
+   <label>الزيارات</label><select id="vi"><option>مفيش زيارات</option><option>زيارات قليلة</option><option>مش فارق</option></select>
    <label>المنطقة اللي بتدور فيها</label><select id="a"></select>
    <label>الميزانية الشهرية للفرد (جنيه)</label><input id="b" type="number" inputmode="numeric">
-   <label>ملاحظات</label><textarea id="m" rows="2" placeholder="هادي، مذاكرة، بدون تدخين..."></textarea>
+   <label>حاجات تانية عايز زميلك يعرفها</label><textarea id="m" rows="3" placeholder="هواياتك، عندك شقة ولا بتدور، أي شروط..."></textarea>
    <label>طريقة التواصل</label><input id="k" placeholder="رقم واتساب أو حساب إنستجرام">
    <div class="row"><button class="b" id="add">أضف</button></div>
   </div>
@@ -188,12 +196,22 @@ $('#stops').innerHTML=ROUTES.map(r=>`<details class="card"><summary><i class="do
 
 // roommate mock
 const AREAS=["التجمع الخامس","التجمع الأول","التجمع الثالث","الرحاب","مدينتي","الشروق","العاصمة الإدارية","مدينة نصر","مصر الجديدة"];
+const GOVS=["القاهرة","الجيزة","الإسكندرية","القليوبية","الشرقية","الدقهلية","الغربية","المنوفية","كفر الشيخ","البحيرة","دمياط","بورسعيد","الإسماعيلية","السويس","شمال سيناء","جنوب سيناء","الفيوم","بني سويف","المنيا","أسيوط","سوهاج","قنا","الأقصر","أسوان","البحر الأحمر","الوادي الجديد","مطروح"];
 ['#fa','#a'].forEach(id=>AREAS.forEach(a=>{const o=document.createElement('option');o.textContent=a;o.value=a;$(id).appendChild(o)}));
-const SAMPLE=[{n:'أحمد',c:'هندسة، سنة تانية',a:'الرحاب',b:3500,m:'بذاكر بالليل، ومش بدخن',k:'مثال'},{n:'منة',c:'إدارة أعمال، سنة أولى',a:'التجمع الخامس',b:4200,m:'بدور على زميلة سكن هادية',k:'مثال'},{n:'يوسف',c:'علوم حاسب، سنة تالتة',a:'مدينتي',b:3000,m:'عندي شقة وناقصني واحد',k:'مثال'}];
+GOVS.forEach(a=>{const o=document.createElement('option');o.textContent=a;o.value=a;$('#gov').appendChild(o)});
+const SAMPLE=[
+ {n:'أحمد',g:'ذكر',gov:'الدقهلية',c:'هندسة، سنة تانية',sl:'بنام متأخر (سهران)',st:'بذاكر بالليل',sm:'مش بدخن ومش عايز حد يدخن',cl:'عادي',vi:'زيارات قليلة',a:'الرحاب',b:3500,m:'بدور على زميل في نفس المنطقة',k:'مثال'},
+ {n:'منة',g:'أنثى',gov:'الغربية',c:'إدارة أعمال، سنة أولى',sl:'بنام بدري',st:'محتاج هدوء',sm:'مش بدخن ومش فارق',cl:'منظم جداً',vi:'مفيش زيارات',a:'التجمع الخامس',b:4200,m:'بدور على زميلة سكن هادية',k:'مثال'},
+ {n:'يوسف',g:'ذكر',gov:'أسيوط',c:'علوم حاسب، سنة تالتة',sl:'مرن',st:'بذاكر في الجامعة أو برا',sm:'مش بدخن ومش فارق',cl:'منظم جداً',vi:'مش فارق',a:'مدينتي',b:3000,m:'عندي شقة وناقصني واحد',k:'مثال'}];
 const store=()=>SAMPLE.concat(JSON.parse(localStorage.getItem('rm')||'[]'));
-function renderList(){const f=$('#fa').value;$('#list').innerHTML=store().filter(x=>!f||x.a===f).map(x=>`<div class="res"><div class="listing"><div><b>${x.n}</b> <span class="badge">${x.a}</span><div class="tag">${x.c}${x.b?' · '+x.b+' ج/شهر':''}</div><div class="tag">${x.m||''}</div></div></div><div class="tag">${x.k}</div></div>`).join('')||'<div class="tag">مفيش إعلانات في المنطقة دي لسه.</div>'}
-$('#fa').onchange=renderList;
-$('#add').onclick=()=>{const x={n:$('#n').value.trim(),c:$('#c').value.trim(),a:$('#a').value,b:$('#b').value,m:$('#m').value.trim(),k:$('#k').value.trim()};if(!x.n||!x.k)return alert('اكتب الاسم وطريقة التواصل');
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderList(){const f=$('#fa').value,g=$('#fg').value;
+ $('#list').innerHTML=store().filter(x=>(!f||x.a===f)&&(!g||x.g===g)).map(x=>`<div class="rm"><div class="listing"><div><b>${esc(x.n)}</b> <span class="badge">${esc(x.g)}</span> <span class="badge">${esc(x.a)}</span></div><div class="tag">${esc(x.k)}</div></div>
+ <div class="tag">من ${esc(x.gov)} · ${esc(x.c)}${x.b?' · '+esc(x.b)+' ج/شهر':''}</div>
+ <div class="chips" style="margin:5px 0">${[x.sl,x.st,x.sm,'نضافة: '+x.cl,'زيارات: '+x.vi].filter(Boolean).map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div>
+ <div class="tag">${esc(x.m)}</div></div>`).join('')||'<div class="tag">مفيش إعلانات بالفلتر ده لسه.</div>'}
+$('#fa').onchange=renderList;$('#fg').onchange=renderList;
+$('#add').onclick=()=>{const x={n:$('#n').value.trim(),g:$('#g').value,gov:$('#gov').value,c:$('#c').value.trim(),sl:$('#sl').value,st:$('#st').value,sm:$('#sm').value,cl:$('#cl').value,vi:$('#vi').value,a:$('#a').value,b:$('#b').value,m:$('#m').value.trim(),k:$('#k').value.trim()};if(!x.n||!x.k)return alert('اكتب الاسم وطريقة التواصل');
   const l=JSON.parse(localStorage.getItem('rm')||'[]');l.push(x);localStorage.setItem('rm',JSON.stringify(l));['#n','#c','#b','#m','#k'].forEach(i=>$(i).value='');renderList()};
 renderList();
 const h=new URLSearchParams(location.hash.slice(1));
