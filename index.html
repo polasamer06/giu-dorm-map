@@ -65,7 +65,7 @@ footer{font-size:11.5px;color:#6b7488;padding:10px 14px 24px}
 <section id="t2">
   <div class="warn">نسخة تجريبية: الإعلانات دي أمثلة، وأي حاجة تضيفها بتتحفظ على جهازك بس. شارك بس اللي مرتاح إنه يظهر لزملائك، ومتكتبش عنوانك بالتفصيل.</div>
   <div class="card"><h3>دوّر على زميل سكن</h3>
-   <div class="row"><select id="fg"><option value="">ولد وبنت</option><option value="ذكر">ولاد بس</option><option value="أنثى">بنات بس</option></select><select id="fa"><option value="">كل المناطق</option></select></div>
+   <div class="row"><select id="fg"><option value="ذكر">ولاد</option><option value="أنثى">بنات</option></select><select id="fa"><option value="">كل المناطق</option></select></div>
    <div id="list"></div></div>
   <div class="card f"><h3>أضف إعلانك</h3>
    <label>الاسم (أو اسم مستعار)</label><input id="n">
@@ -206,7 +206,7 @@ const SAMPLE=[
 const store=()=>SAMPLE.concat(JSON.parse(localStorage.getItem('rm')||'[]'));
 const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function renderList(){const f=$('#fa').value,g=$('#fg').value;
- $('#list').innerHTML=store().filter(x=>(!f||x.a===f)&&(!g||x.g===g)).map(x=>`<div class="rm"><div class="listing"><div><b>${esc(x.n)}</b> <span class="badge">${esc(x.g)}</span> <span class="badge">${esc(x.a)}</span></div><div class="tag">${esc(x.k)}</div></div>
+ $('#list').innerHTML=store().filter(x=>(!f||x.a===f)&&x.g===g).map(x=>`<div class="rm"><div class="listing"><div><b>${esc(x.n)}</b> <span class="badge">${esc(x.g)}</span> <span class="badge">${esc(x.a)}</span></div><div class="tag">${esc(x.k)}</div></div>
  <div class="tag">من ${esc(x.gov)} · ${esc(x.c)}${x.b?' · '+esc(x.b)+' ج/شهر':''}</div>
  <div class="chips" style="margin:5px 0">${[x.sl,x.st,x.sm,'نضافة: '+x.cl,'زيارات: '+x.vi].filter(Boolean).map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div>
  <div class="tag">${esc(x.m)}</div></div>`).join('')||'<div class="tag">مفيش إعلانات بالفلتر ده لسه.</div>'}
